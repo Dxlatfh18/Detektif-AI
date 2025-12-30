@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detektif AI</title>
+
+  <style>
+    *{box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+    body{margin:0;min-height:100vh;color:#fff;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;transition:background-image 1s}
+
+    .bg-start{background-image:linear-gradient(rgba(0,0,0,.7),rgba(0,0,0,.8)),url('https://images.unsplash.com/photo-1535223289827-42f1e9919769');}
+    .bg-intro{background-image:linear-gradient(rgba(0,0,0,.7),rgba(0,0,0,.8)),url('https://images.unsplash.com/photo-1518770660439-4636190af475');}
+    .bg-game{background-image:linear-gradient(rgba(0,0,0,.7),rgba(0,0,0,.8)),url('https://images.unsplash.com/photo-1677442136019-21780ecad995');}
+    .bg-end{background-image:linear-gradient(rgba(0,0,0,.7),rgba(0,0,0,.8)),url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee');}
+
+    .card{width:95%;max-width:900px;background:rgba(0,0,0,.65);border-radius:26px;padding:32px;box-shadow:0 0 30px #000}
+    h1,h2{text-align:center}
+    p,li{line-height:1.7}
+
+    button{padding:14px;border:none;border-radius:14px;width:100%;background:#22c55e;font-size:16px;font-weight:bold;cursor:pointer;margin-top:12px}
+    button:hover{background:#16a34a}
+
+    input{width:100%;padding:20px;border-radius:14px;border:none;margin:16px 0;font-size:18px}
+
+    .option{background:#1e293b;margin:14px 0;padding:18px;border-radius:16px;cursor:pointer;transition:.3s}
+    .option:hover{background:#334155;transform:scale(1.02)}
+    .correct{background:#16a34a!important}
+    .wrong{background:#dc2626!important}
+
+    #timer{text-align:center;font-size:22px;margin:12px 0}
+    .hidden{display:none}
+  </style>
+</head>
+<body class="bg-start">
+
+<div class="card" id="startScreen">
+  <h1>🕵️‍♂️ DETEKTIF AI</h1>
+  <p style="text-align:center">Halo, Selamat Datang!</p>
+  <p style="text-align:center"> Ini merupakan sebuah platform Game edukasi interaktif untuk mengungkap kasus penyalahgunaan Artificial Intelligence (AI) dalam pembelajaran</p>
+  <p style="text-align:center">HAVE FUN!</p>
+  <button id="btnStart">START GAME</button>
+</div>
+
+<div class="card hidden" id="introScreen">
+  <h2>📜 Deskripsi & Tata Cara Bermain</h2>
+  <ul>
+    <li>Terdapat 5 studi kasus interaktif yang harus anda selesaikan.</li>
+    <li>Anda memiliki waktu 1 menit untuk setiap soal.</li>
+    <li>Jika jawaban anda benar maka akan mendapatkan +20 poin.</li>
+    <li>Jika jawaban anda salah/jawaban kosong maka tidak terdapat penambahan poin.</li>
+  </ul>
+  <input id="playerName" placeholder="Masukkan nama kamu" />
+  <button id="btnPlay">MULAI PERMAINAN</button>
+</div>
+
+<div class="card hidden" id="gameScreen">
+  <h2 id="level"></h2>
+  <p id="question"></p>
+  <div id="options"></div>
+  <div id="timer"></div>
+  <button id="nextBtn" class="hidden">LANJUT</button>
+</div>
+
+<div class="card hidden" id="endScreen">
+  <h2>🎉 PERMAINAN SELESAI</h2>
+  <p id="result"></p>
+
+  <h3>📊 Riwayat Skor</h3>
+  <table id="historyTable" style="width:100%;border-collapse:collapse;text-align:center">
+    <thead>
+      <tr style="background:#1e293b">
+        <th>Peringkat</th><th>Nama</th><th>Skor</th><th>Benar</th><th>Salah</th><th>Tidak Dijawab</th><th>Waktu</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <button id="btnReplay">🔁 REPLAY GAME</button>
+</div>
+
+<audio id="bgm" loop src="https://assets.mixkit.co/music/preview/mixkit-arcade-game-loop-630.mp3"></audio>
+<audio id="tense" loop src="https://assets.mixkit.co/music/preview/mixkit-dark-mystery-game-loop-131.mp3"></audio>
+<audio id="correctSound" src="https://assets.mixkit.co/sfx/preview/mixkit-correct-answer-tone-2870.mp3"></audio>
+<audio id="wrongSound" src="https://assets.mixkit.co/sfx/preview/mixkit-wrong-answer-fail-notification-946.mp3"></audio>
+<audio id="timeoutSound" src="https://assets.mixkit.co/sfx/preview/mixkit-clock-countdown-bleeps-916.mp3"></audio>
+<audio id="endSound" src="https://assets.mixkit.co/sfx/preview/mixkit-achievement-bell-600.mp3"></audio>
+
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+  const body=document.body;
+  const startScreen=startScreenEl=document.getElementById('startScreen');
+  const introScreen=document.getElementById('introScreen');
+  const gameScreen=document.getElementById('gameScreen');
+  const endScreen=document.getElementById('endScreen');
+
+  const btnStart=document.getElementById('btnStart');
+  const btnPlay=document.getElementById('btnPlay');
+  const btnReplay=document.getElementById('btnReplay');
+  const nextBtn=document.getElementById('nextBtn');
+
+  const levelEl=document.getElementById('level');
+  const questionEl=document.getElementById('question');
+  const optionsEl=document.getElementById('options');
+  const timerEl=document.getElementById('timer');
+  const resultEl=document.getElementById('result');
+  const playerName=document.getElementById('playerName');
+
+  const bgm=document.getElementById('bgm');
+  const tense=document.getElementById('tense');
+  const correctSound=document.getElementById('correctSound');
+  const wrongSound=document.getElementById('wrongSound');
+  const timeoutSound=document.getElementById('timeoutSound');
+  const endSound=document.getElementById('endSound');
+
+  const bank=[
+    {q:"%n% menggunakan AI hanya untuk memahami konsep, lalu menulis ulang dengan bahasanya sendiri. Ini termasuk…",o:["Penggunaan AI yang etis","Plagiarisme","Kecurangan ujian","Pelanggaran berat"],a:0},
+    {q:"%n% menyerahkan tugas esai murni hasil AI tanpa revisi. Dampaknya…",o:["Efisiensi belajar","Melanggar etika akademik","Inovasi pembelajaran","Tidak berdampak"],a:1},
+    {q:"Saat ujian online, %n% menggunakan AI tanpa izin dosen. Tindakan ini termasuk…",o:["Inovasi","Kecurangan akademik","Belajar mandiri","Kolaborasi"],a:1},
+    {q:"Guru menemukan banyak tugas serupa hasil AI. Tindakan terbaik guru adalah…",o:["Langsung menghukum","Mengabaikan","Edukasi & klarifikasi","Melaporkan semua"],a:2},
+    {q:"Penggunaan AI paling bertanggung jawab adalah…",o:["Menyalin jawaban","Alat bantu eksplorasi","Digunakan saat ujian","Pengganti belajar"],a:1}
+  ];
+
+  let questions=[],i=0,score=0,correct=0,wrong=0,empty=0,timeLeft=60,timer;
+
+  btnStart.onclick=()=>{body.className='bg-intro';bgm.volume=0.4;bgm.play();startScreen.classList.add('hidden');introScreen.classList.remove('hidden');};
+
+  btnPlay.onclick=()=>{
+    body.className='bg-game';
+    tense.volume=0.5;tense.play();
+    const name=playerName.value||'Kamu';
+    questions=bank.map(q=>({...q,q:q.q.replace('%n%',name)})).sort(()=>Math.random()-0.5);
+    introScreen.classList.add('hidden');
+    gameScreen.classList.remove('hidden');
+    showQ();
+  };
+
+  function showQ(){
+    clearInterval(timer);
+    timeLeft=60;
+    timerEl.innerText=`⏱️ ${timeLeft} detik`;
+    levelEl.innerText=`Level ${i+1}`;
+    questionEl.innerText=questions[i].q;
+    optionsEl.innerHTML='';
+    nextBtn.classList.add('hidden');
+    questions[i].o.forEach((op,idx)=>{
+      const d=document.createElement('div');
+      d.className='option';
+      d.innerText=op;
+      d.onclick=()=>answer(idx,d);
+      optionsEl.appendChild(d);
+    });
+    timer=setInterval(()=>{
+      timeLeft--;
+      timerEl.innerText=`⏱️ ${timeLeft} detik`;
+      if(timeLeft===0){clearInterval(timer);timeoutSound.play();empty++;nextBtn.classList.remove('hidden');}
+    },1000);
+  }
+
+  function answer(idx,el){
+    clearInterval(timer);
+    document.querySelectorAll('.option').forEach(o=>o.onclick=null);
+    if(idx===questions[i].a){el.classList.add('correct');correctSound.play();score+=20;correct++;}
+    else{el.classList.add('wrong');document.querySelectorAll('.option')[questions[i].a].classList.add('correct');wrongSound.play();wrong++;}
+    nextBtn.classList.remove('hidden');
+  }
+
+  nextBtn.onclick=()=>{i++;i<questions.length?showQ():endGame();};
+
+  function endGame(){
+    tense.pause();bgm.pause();body.className='bg-end';endSound.play();
+    gameScreen.classList.add('hidden');endScreen.classList.remove('hidden');
+
+    const name=playerName.value||'Kamu';
+    const history=JSON.parse(localStorage.getItem('detektifAI_history')||'[]');
+    history.push({name,score,correct,wrong,empty,time:new Date().toLocaleString('id-ID')});
+    history.sort((a,b)=>b.score-a.score);
+    localStorage.setItem('detektifAI_history',JSON.stringify(history));
+
+    resultEl.innerHTML=`Skor Akhir: <b>${score}</b><br>Benar: ${correct}<br>Salah: ${wrong}<br>Tidak Dijawab: ${empty}`;
+
+    const tbody=document.querySelector('#historyTable tbody');
+    tbody.innerHTML='';
+    history.forEach((h,idx)=>{
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td>${idx+1}</td><td>${h.name}</td><td>${h.score}</td><td>${h.correct}</td><td>${h.wrong}</td><td>${h.empty}</td><td>${h.time}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  btnReplay.onclick=()=>location.reload();
+});
+</script>
+</body>
+</html>
